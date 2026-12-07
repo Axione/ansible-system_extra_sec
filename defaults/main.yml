@@ -52,3 +52,5 @@ extra_sec_delete_lib_sysctld_content: false
 
 # chmod 600 to /boot/System.map*
 extra_sec_systemmap_perm: false
+
+extra_sec_dnf_localpkg_gpgcheck: false
