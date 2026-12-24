@@ -1,7 +1,9 @@
 ---
 - name: Update postfix aliases
-  ansible.builtin.command:
-    cmd: newaliases
+  ansible.builtin.shell: |
+    # No mail server: nothing to update
+    command -v newaliases > /dev/null || exit 0
+    newaliases
   changed_when: false
 
 - name: Restart systemd-logind

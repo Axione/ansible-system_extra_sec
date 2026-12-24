@@ -31,6 +31,25 @@ none
 | OracleLinux | 8, 9, 10 |
 | RedHat | 8, 9, 10 |
 
+## Benchmark
+
+Mean time spent in the role during its CI tests, in a container. The second run has nothing to change.
+
+| Distribution | First run | Second run | Tests |
+|--------------|----------:|-----------:|------:|
+| debian11 | 38.2 s | 31.0 s | 1 |
+| debian12 | 36.4 s | 34.9 s | 1 |
+| debian13 | 45.3 s | 37.5 s | 1 |
+| oraclelinux10 | 17.3 s | 15.2 s | 1 |
+| oraclelinux8 | 39.1 s | 30.2 s | 1 |
+| oraclelinux9 | 14.8 s | 12.7 s | 1 |
+| redhat10 | 16.9 s | 14.0 s | 1 |
+| redhat8 | 13.1 s | 11.0 s | 1 |
+| redhat9 | 42.6 s | 33.5 s | 1 |
+| rocky10 | 17.9 s | 13.0 s | 1 |
+| rocky8 | 17.0 s | 12.7 s | 1 |
+| **Mean** | **27.1 s** | **22.3 s** | 11 |
+
 ## Role variables
 
 See [variables](/defaults/main.yml) for the full list with raw defaults.
@@ -47,7 +66,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | Variable | Default | Description |
 |----------|---------|--------------|
 | `extra_sec_pam_rounds_update` | `false` | Set an explicit rounds= value on the pam_unix.so password line — /etc/pam.d/common-password on Debian family, /etc/pam.d/system-auth and /etc/pam.d/password-auth on RedHat family. |
-| `extra_sec_pam_rounds` | `11` | Number of hashing rounds applied by extra_sec_pam_rounds_update. |
+| `extra_sec_pam_rounds` | `65536` on RedHat 8 and 9, `11` on the others | Number of hashing rounds applied by extra_sec_pam_rounds_update. sha512 (RedHat 8 and 9): 1000 to 999999999, yescrypt (all the others): 3 to 11. PAM ignores another value. |
 | `extra_sec_login_defs_settings` | `[]` | List of `{name, value}` entries written to /etc/login.defs, e.g. `ENCRYPT_METHOD: YESCRYPT` (not available on EL8). |
 
 ### Login banner
@@ -215,7 +234,7 @@ Harden only password complexity and hashing, leave everything else untouched.
       - name: ENCRYPT_METHOD
         value: YESCRYPT
     extra_sec_pam_rounds_update: true
-    extra_sec_pam_rounds: 12
+    extra_sec_pam_rounds: 10
 ```
 
 Deploy a custom legal banner instead of the role's default.

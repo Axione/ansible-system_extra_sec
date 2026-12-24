@@ -25,7 +25,8 @@ extra_sec_issue_content: "Authorized uses only. All activity may be monitored an
 
 ## Add secure
 extra_sec_pam_rounds_update: false
-extra_sec_pam_rounds: 11
+# sha512 (RedHat 8 and 9): 1000 to 999999999, yescrypt (all the others): 3 to 11. Another value is ignored by PAM
+extra_sec_pam_rounds: "{{ 65536 if ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version | int < 10 else 11 }}"
 
 ## check home permissions and secure it
 extra_sec_home_perms_update: false

@@ -48,8 +48,8 @@
   ansible.builtin.lineinfile:
     path: /etc/pam.d/common-password
     backrefs: true
-    regexp: '^(password\s+\[success=\d+ default=ignore\]\s+pam_unix\.so(?:(?!rounds=).)*)$'
-    line: '\1 rounds={{ extra_sec_pam_rounds }}'
+    regexp: '^(password\s+\[success=\d+ default=ignore\]\s+pam_unix\.so(?:(?!\s+rounds=).)*)(?:\s+rounds=\d+)?(.*)$'
+    line: '\1 rounds={{ extra_sec_pam_rounds }}\2'
   when:
     - extra_sec_pam_rounds_update | bool
     - ansible_facts.os_family == "Debian"
@@ -59,8 +59,8 @@
   ansible.builtin.lineinfile:
     path: "{{ item }}"
     backrefs: true
-    regexp: '^(password\s+sufficient\s+pam_unix\.so(?:(?!rounds=).)*)$'
-    line: '\1 rounds={{ extra_sec_pam_rounds }}'
+    regexp: '^(password\s+sufficient\s+pam_unix\.so(?:(?!\s+rounds=).)*)(?:\s+rounds=\d+)?(.*)$'
+    line: '\1 rounds={{ extra_sec_pam_rounds }}\2'
   loop:
     - /etc/pam.d/system-auth
     - /etc/pam.d/password-auth
@@ -139,21 +139,31 @@
   when: extra_sec_logs_perms | bool
   tags: [logs_perms]
 
+- name: "Check if /etc/init.d/rc exists"
+  ansible.builtin.stat:
+    path: /etc/init.d/rc
+    get_checksum: false
+  register: __extra_sec_rc
+  when: extra_sec_umask_rc | bool
+  tags: [umask]
+
 - name: "Change umask in /etc/init.d/rc"
   ansible.builtin.lineinfile:
     path: /etc/init.d/rc
     regexp: "^umask 022"
     line: "umask {{ extra_sec_umask }}"
-  when: extra_sec_umask_rc | bool
+  when:
+    - extra_sec_umask_rc | bool
+    - __extra_sec_rc.stat.exists
   tags: [umask]
 
-- name: Configure System to Forward All Mail For The Root Account - Set /etc/aliases content if doesnt exist
-  ansible.builtin.copy:
-    dest: /etc/aliases
-    content: |
-      root: {{ extra_sec_postfix_root_mail_alias }}
+- name: Configure System to Forward All Mail For The Root Account - Set the root alias in /etc/aliases
+  ansible.builtin.lineinfile:
+    path: /etc/aliases
+    regexp: '^root\s*:'
+    line: "root: {{ extra_sec_postfix_root_mail_alias }}"
+    create: true
     mode: '0644'
-    force: false
   when: extra_sec_change_root_mail_alias
   notify: Update postfix aliases
 
