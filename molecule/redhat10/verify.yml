@@ -42,6 +42,12 @@
       changed_when: false
       failed_when: __check.stdout | length > 0
 
+    - name: Check no log directory is open to everybody or writable by the group
+      ansible.builtin.command: 'find /var/log -mindepth 1 -type d -perm /g=w,o=rwx'
+      register: __check
+      changed_when: false
+      failed_when: __check.stdout | length > 0
+
     - name: Check logind
       ansible.builtin.command:
         argv: [grep, -qE, '^StopIdleSessionSec=600', /etc/systemd/logind.conf]

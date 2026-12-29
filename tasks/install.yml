@@ -119,23 +119,42 @@
 - name: "Change log ownership"
   ansible.builtin.command: find /var/log -maxdepth 1 -type f ! -group adm -print -exec chgrp adm {} +
   register: __extra_sec_log_group
-  changed_when: __extra_sec_log_group.stdout | length > 0
+  changed_when: __extra_sec_log_group.stdout | default('') | length > 0
+  # A log can be rotated between the find and the command: only this error is ignored
+  failed_when:
+    - __extra_sec_log_group.rc != 0
+    - __extra_sec_log_group.stderr | default('') | length == 0 or
+      __extra_sec_log_group.stderr_lines | reject('search', 'No such file or directory') | length > 0
+  environment:
+    LC_ALL: C
   when: extra_sec_logs_perms | bool
   tags: [logs_perms]
 
 - name: "Restrict file permissions in /var/log"
-  ansible.builtin.command: find /var/log -mindepth 1 -type f -exec chmod g-wx,o-rwx {} +
+  ansible.builtin.command: find /var/log -mindepth 1 -type f -perm /g=wx,o=rwx -exec chmod g-wx,o-rwx {} +
   register: __extra_sec_log_file_perms
   changed_when: false
-  failed_when: __extra_sec_log_file_perms.rc != 0
+  # A log can be rotated between the find and the command: only this error is ignored
+  failed_when:
+    - __extra_sec_log_file_perms.rc != 0
+    - __extra_sec_log_file_perms.stderr | default('') | length == 0 or
+      __extra_sec_log_file_perms.stderr_lines | reject('search', 'No such file or directory') | length > 0
+  environment:
+    LC_ALL: C
   when: extra_sec_logs_perms | bool
   tags: [logs_perms]
 
 - name: "Restrict directory permissions in /var/log"
-  ansible.builtin.command: find /var/log -mindepth 1 -type d -exec chmod g-w,o-rwx {} +
+  ansible.builtin.command: find /var/log -mindepth 1 -type d -perm /g=w,o=rwx -exec chmod g-w,o-rwx {} +
   register: __extra_sec_log_dir_perms
   changed_when: false
-  failed_when: __extra_sec_log_dir_perms.rc != 0
+  # A log can be rotated between the find and the command: only this error is ignored
+  failed_when:
+    - __extra_sec_log_dir_perms.rc != 0
+    - __extra_sec_log_dir_perms.stderr | default('') | length == 0 or
+      __extra_sec_log_dir_perms.stderr_lines | reject('search', 'No such file or directory') | length > 0
+  environment:
+    LC_ALL: C
   when: extra_sec_logs_perms | bool
   tags: [logs_perms]
 

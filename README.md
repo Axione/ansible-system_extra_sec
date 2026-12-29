@@ -100,7 +100,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 
 | Variable | Default | Description |
 |----------|---------|--------------|
-| `extra_sec_logs_perms` | `false` | Recursively remove group-write/execute and all 'other' permissions under /var/log (files: g-wx,o-rwx ; directories: g-w,o-rwx) via a single find command run on every execution. |
+| `extra_sec_logs_perms` | `false` | Recursively remove group-write/execute and all 'other' permissions under /var/log (files: g-wx,o-rwx ; directories: g-w,o-rwx) only on the entries which are too open. A log rotated during the run is ignored. |
 
 ### Default umask
 
@@ -136,7 +136,7 @@ No internal-only variables — vars/main.yml does not exist in this role.
 >
 > extra_sec_home_perms_update resolves users via getent (local passwd or LDAP/NSS) — safe for LDAP-backed accounts, but recurses into every matching home directory on every run: this can be costly on hosts with many interactive accounts, and will reset permissions on files/subdirectories (e.g. a custom .ssh mode) that intentionally differ from the hardened default — review before enabling on hosts with non-standard home layouts.
 >
-> extra_sec_logs_perms runs a single `find /var/log ...` command on every execution (not idempotent at the Ansible level: always reported as ok, never 'changed') — acceptable for a hardening sweep but means this task provides no drift visibility by itself.
+> extra_sec_logs_perms runs `find /var/log ...` on every execution and only touches the entries which are too open (not idempotent at the Ansible level: always reported as ok, never 'changed') — acceptable for a hardening sweep but means this task provides no drift visibility by itself.
 >
 > extra_sec_disable_extra_ttys and extra_sec_home_perms_update were previously hardcoded ON with no way to opt out — both are now opt-in (default false) to avoid unexpectedly locking out console access or altering existing home permissions on hosts already managed outside this role.
 >
