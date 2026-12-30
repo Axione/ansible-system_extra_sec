@@ -26,3 +26,18 @@
       ansible.builtin.systemd_service:
         name: systemd-logind
         masked: false
+
+    # Same content as the package of Oracle Linux 10, and on EL8 and EL9 as left there by the previous versions of the role
+    - name: Create a logind.conf with a setting out of the section
+      ansible.builtin.copy:
+        dest: /etc/systemd/logind.conf
+        content: |
+          #This is the default for OL
+          RemoveIPC=no
+          {% if ansible_facts.distribution_major_version | int < 10 %}
+
+          [Login]
+          StopIdleSessionSec=300
+          {% endif %}
+        mode: "0644"
+      when: ansible_facts.os_family == 'RedHat'

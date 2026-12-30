@@ -244,6 +244,25 @@
         create: true
         mode: 420
 
+# The file of Oracle Linux 10 has "RemoveIPC=no" without any section: systemd ignores it
+- name: Check if logind.conf exists
+  ansible.builtin.stat:
+    path: /etc/systemd/logind.conf
+    get_checksum: false
+  register: __logind_conf
+  when: extra_sec_rhel_logind | length > 0
+
+# A section which comes after the first settings is moved, not added twice: systemd would read the last value
+- name: Put the section before the first setting of logind.conf
+  ansible.builtin.replace:
+    path: /etc/systemd/logind.conf
+    regexp: '\A((?:[ \t]*(?:[#;][^\n]*)?\n)*)(?=[ \t]*\w+[ \t]*=)((?:[ \t]*\w+[ \t]*=[^\n]*(?:\n|\Z)|[ \t]*(?:[#;][^\n]*)?\n)+)(?:\[Login\][ \t]*\n)?'
+    replace: '\1[Login]\n\2'
+  when:
+    - extra_sec_rhel_logind | length > 0
+    - __logind_conf.stat.exists
+  notify: Restart systemd-logind
+
 # EL10 has no /etc/systemd/logind.conf: the file and its section are created when missing
 - name: Add extra security settings to logind.conf
   community.general.ini_file:

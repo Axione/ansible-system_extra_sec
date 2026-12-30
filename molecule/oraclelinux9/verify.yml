@@ -53,6 +53,20 @@
         argv: [grep, -qE, '^StopIdleSessionSec=600', /etc/systemd/logind.conf]
       changed_when: false
 
+    - name: Check no old value is left in logind.conf
+      ansible.builtin.command:
+        argv: [grep, -c, StopIdleSessionSec=, /etc/systemd/logind.conf]
+      register: __check
+      changed_when: false
+      failed_when: __check.stdout != '1'
+      when: ansible_facts.os_family == 'RedHat'
+
+    - name: Check every setting of logind.conf is in the section
+      ansible.builtin.command:
+        argv: [awk, '/^\[Login\]/ {s++} /^RemoveIPC=no/ {r=s} END {exit !(s == 1 && r == 1)}', /etc/systemd/logind.conf]
+      changed_when: false
+      when: ansible_facts.os_family == 'RedHat'
+
     - name: Check login.defs
       ansible.builtin.command:
         argv: [grep, -qE, '^PASS_MAX_DAYS\s+90', /etc/login.defs]
