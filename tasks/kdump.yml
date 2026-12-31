@@ -1,0 +1,61 @@
+---
+# With kernel.kexec_load_disabled=1, the service fails at each boot and its memory is reserved for nothing
+- name: "Disable kdump (RedHat family)"
+  when:
+    - ansible_facts.os_family == 'RedHat'
+    - ansible_facts.distribution_major_version | int >= 9
+  block:
+    - name: "Check if kdump is installed"
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/kdump.service
+        get_checksum: false
+      register: __extra_sec_kdump_unit
+
+    - name: "Stop and disable kdump"
+      ansible.builtin.systemd_service:
+        name: kdump.service
+        state: stopped
+        enabled: false
+      register: __extra_sec_kdump_service
+      when: __extra_sec_kdump_unit.stat.exists
+
+    # Otherwise the unit stays in failed state until the next reboot
+    - name: "Forget the last failure of kdump"  # noqa: no-handler
+      ansible.builtin.command:
+        argv: [systemctl, reset-failed, kdump.service]
+      changed_when: false
+      failed_when: false
+      when: __extra_sec_kdump_service is changed
+
+    # After the service: as long as it is enabled, kdumpctl adds the option to each new kernel
+    - name: "Check if memory is reserved for kdump"
+      ansible.builtin.shell: |
+        grep -qsE '^[^#]*crashkernel=' /etc/kernel/cmdline && { echo reserved; exit 0; }
+        grep -qsE '^GRUB_CMDLINE_LINUX=.*crashkernel=' /etc/default/grub && { echo reserved; exit 0; }
+        case "$(grubby --info=ALL 2>/dev/null)" in *crashkernel=*) echo reserved ;; esac
+      register: __extra_sec_kdump_memory
+      changed_when: false
+      check_mode: false
+
+    # Effective at the next reboot
+    - name: "Release the memory reserved for kdump"
+      ansible.builtin.command:
+        argv: [grubby, --update-kernel=ALL, --remove-args=crashkernel]
+      changed_when: true
+      when: __extra_sec_kdump_memory.stdout == 'reserved'
+
+# Installed by default since Ubuntu 24.10
+- name: "Remove kdump (Ubuntu)"
+  ansible.builtin.apt:
+    name: kdump-tools
+    state: absent
+    purge: true
+  register: __extra_sec_kdump_package
+  when: ansible_facts.distribution == 'Ubuntu'
+
+# The package updates it before the removal of its own file in /etc/default/grub.d. Effective at the next reboot.
+# Not a handler: a failure of a later task would leave the memory reserved for good
+- name: "Release the memory reserved for kdump (Ubuntu)"  # noqa: no-handler
+  ansible.builtin.command: update-grub
+  changed_when: true
+  when: __extra_sec_kdump_package is changed

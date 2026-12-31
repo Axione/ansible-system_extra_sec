@@ -116,6 +116,11 @@
   when: extra_sec_disable_extra_ttys | bool
   tags: [tty]
 
+- name: Disable kdump
+  ansible.builtin.import_tasks: kdump.yml
+  when: extra_sec_disable_kdump | bool
+  tags: [kdump]
+
 - name: "Change log ownership"
   ansible.builtin.command: find /var/log -maxdepth 1 -type f ! -group adm -print -exec chgrp adm {} +
   register: __extra_sec_log_group

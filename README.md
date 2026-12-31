@@ -115,6 +115,12 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | `extra_sec_disable_extra_ttys` | `false` | Disable, mask and stop the getty@tty<N>.service units listed in extra_sec_disable_extra_ttys_list, leaving only tty1 active. |
 | `extra_sec_disable_extra_ttys_list` | `[2, 3, 4, 5, 6]` | List of TTY numbers to disable when extra_sec_disable_extra_ttys is true. |
 
+### Kdump
+
+| Variable | Default | Description |
+|----------|---------|--------------|
+| `extra_sec_disable_kdump` | `false` | Disable kdump and release the memory reserved for it, at the next reboot. RedHat family 9 and later: the service is disabled and `crashkernel` removed from the boot options. Ubuntu: `kdump-tools` is removed. No effect on the others. Useful with `kernel.kexec_load_disabled=1`, which prevents kdump from starting. |
+
 ### Other hardening
 
 | Variable | Default | Description |
@@ -174,6 +180,7 @@ No internal-only variables — vars/main.yml does not exist in this role.
 | `logs_perms` | /var/log permission hardening. |
 | `umask` | /etc/init.d/rc default umask. |
 | `tty` | Extra TTY consoles disabling. |
+| `kdump` | kdump disabling. |
 
 ## Handlers
 
@@ -220,6 +227,7 @@ Enable the full set of hardening actions for a compliance-focused fleet.
     extra_sec_logs_perms: true
     extra_sec_umask_rc: true
     extra_sec_disable_extra_ttys: true
+    extra_sec_disable_kdump: true
 ```
 
 Harden only password complexity and hashing, leave everything else untouched.

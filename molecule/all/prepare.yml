@@ -41,3 +41,71 @@
           {% endif %}
         mode: "0644"
       when: ansible_facts.os_family == 'RedHat'
+
+    # The images have no kernel: a boot entry is enough for grubby
+    - name: Reserve memory for kdump (RedHat family)
+      when:
+        - ansible_facts.os_family == 'RedHat'
+        - ansible_facts.distribution_major_version | int >= 9
+      block:
+        - name: Install grubby
+          ansible.builtin.dnf:
+            name: grubby
+
+        - name: Create the directory of the boot entries
+          ansible.builtin.file:
+            path: /boot/loader/entries
+            state: directory
+            mode: "0755"
+
+        - name: Create the service, the boot entry and the grub configuration
+          ansible.builtin.copy:
+            dest: "{{ item.path }}"
+            content: "{{ item.content }}"
+            mode: "0644"
+          loop:
+            - path: /usr/lib/systemd/system/kdump.service
+              content: |
+                [Service]
+                Type=oneshot
+                ExecStart=/bin/true
+                RemainAfterExit=yes
+                [Install]
+                WantedBy=multi-user.target
+            - path: /boot/loader/entries/0-1.0-1.x86_64.conf
+              content: |
+                title Test
+                version 1.0-1.x86_64
+                linux /vmlinuz-1.0-1.x86_64
+                initrd /initramfs-1.0-1.x86_64.img
+                options root=/dev/sda1 ro crashkernel=256M audit=1
+            - path: /etc/default/grub
+              content: |
+                GRUB_CMDLINE_LINUX="crashkernel=256M audit=1"
+                GRUB_ENABLE_BLSCFG=true
+          loop_control:
+            label: "{{ item.path }}"
+
+        - name: Start kdump
+          ansible.builtin.systemd_service:
+            name: kdump.service
+            state: started
+            enabled: true
+            daemon_reload: true
+
+    - name: Install kdump (Ubuntu)
+      when: ansible_facts.distribution == 'Ubuntu'
+      block:
+        - name: Install the package of kdump
+          ansible.builtin.apt:
+            name: kdump-tools
+            install_recommends: false
+
+        # No grub in the images
+        - name: Record the calls of update-grub
+          ansible.builtin.copy:
+            dest: /usr/sbin/update-grub
+            content: |
+              #!/bin/sh
+              cat /etc/default/grub.d/kdump-tools.cfg > /tmp/update-grub 2>/dev/null || echo released > /tmp/update-grub
+            mode: "0755"

@@ -71,3 +71,24 @@
       ansible.builtin.command:
         argv: [grep, -qE, '^PASS_MAX_DAYS\s+90', /etc/login.defs]
       changed_when: false
+
+    - name: Check kdump is disabled and only its option is removed (RedHat family)
+      ansible.builtin.shell: |
+        set -e
+        test "$(systemctl is-enabled kdump.service)" = disabled
+        test "$(systemctl is-active kdump.service)" = inactive
+        grep -qE '^options root=/dev/sda1 ro audit=1 *$' /boot/loader/entries/0-1.0-1.x86_64.conf
+        ! grep -rq crashkernel /boot/loader/entries /etc/default/grub
+      changed_when: false
+      when:
+        - ansible_facts.os_family == 'RedHat'
+        - ansible_facts.distribution_major_version | int >= 9
+
+    - name: Check kdump is removed and grub updated after its file (Ubuntu)
+      ansible.builtin.shell: |
+        set -e
+        ! dpkg -s kdump-tools >/dev/null 2>&1
+        test ! -e /etc/default/grub.d/kdump-tools.cfg
+        grep -qx released /tmp/update-grub
+      changed_when: false
+      when: ansible_facts.distribution == 'Ubuntu'
