@@ -39,6 +39,12 @@ extra_sec_disable_extra_ttys_list: [2, 3, 4, 5, 6]
 ## Disable kdump and release its memory (RedHat family 9 and later, Ubuntu)
 extra_sec_disable_kdump: false
 
+## Stop and mask apport, which sets fs.suid_dumpable to 2 (Ubuntu)
+extra_sec_disable_apport: false
+
+## Disable rpcbind when nothing uses it (NFS mount, server or docker volume, autofs, NIS, registered program)
+extra_sec_disable_rpcbind: false
+
 extra_sec_logs_perms: false
 
 extra_sec_umask_rc: false

@@ -1,0 +1,30 @@
+---
+# Only disabled, not masked: the mount command for NFS v3 and an NFS server still start it when needed. Docker does not
+- name: "Check if rpcbind is used"  # noqa: command-instead-of-module
+  ansible.builtin.shell: |
+    systemctl cat rpcbind.socket >/dev/null 2>&1 || { echo missing; exit 0; }
+    for unit in nfs-server nfs-kernel-server autofs ypbind ypserv; do
+      systemctl is-enabled --quiet "$unit.service" 2>/dev/null && { echo "used by $unit"; exit 0; }
+    done
+    grep -qE '^[^#[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+nfs' /etc/fstab && { echo "used by fstab"; exit 0; }
+    grep -qE '^[^ ]+ [^ ]+ nfs4? ' /proc/mounts && { echo "used by a mount"; exit 0; }
+    grep -qsE '"nfs4?"' /var/lib/docker/volumes/*/opts.json && { echo "used by a docker volume"; exit 0; }
+    if systemctl is-active --quiet rpcbind.service; then
+      programs=$(rpcinfo -p) || { echo "unknown"; exit 0; }
+      # 100000 is rpcbind itself
+      awk 'NR > 1 && $1 != 100000 {found = 1} END {exit !found}' <<< "$programs" && { echo "used by a program"; exit 0; }
+    fi
+    echo unused
+  args:
+    executable: /bin/bash
+  register: __extra_sec_rpcbind
+  changed_when: false
+  check_mode: false
+
+- name: "Disable rpcbind when nothing uses it"
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: [rpcbind.socket, rpcbind.service]
+  when: __extra_sec_rpcbind.stdout == 'unused'

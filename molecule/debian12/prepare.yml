@@ -109,3 +109,60 @@
               #!/bin/sh
               cat /etc/default/grub.d/kdump-tools.cfg > /tmp/update-grub 2>/dev/null || echo released > /tmp/update-grub
             mode: "0755"
+
+    # Same commands on the kernel as the real one, on a file
+    - name: Create the service of apport (Ubuntu)
+      ansible.builtin.copy:
+        dest: /usr/lib/systemd/system/apport.service
+        content: |
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/bin/sh -c 'echo 2 > /tmp/suid_dumpable'
+          ExecStop=/bin/sh -c 'echo 0 > /tmp/suid_dumpable'
+          [Install]
+          WantedBy=multi-user.target
+        mode: "0644"
+      when:
+        - ansible_facts.distribution == 'Ubuntu'
+        - ansible_facts.distribution_major_version | int >= 24
+
+    - name: Create the init script of apport (Ubuntu 22)
+      ansible.builtin.copy:
+        dest: /etc/init.d/apport
+        content: |
+          #!/bin/sh
+          ### BEGIN INIT INFO
+          # Provides:          apport
+          # Required-Start:    $local_fs $remote_fs
+          # Required-Stop:     $local_fs $remote_fs
+          # Default-Start:     2 3 4 5
+          # Default-Stop:
+          # Short-Description: automatic crash report generation
+          ### END INIT INFO
+          case "$1" in
+            start) echo 2 > /tmp/suid_dumpable ;;
+            stop) echo 0 > /tmp/suid_dumpable ;;
+          esac
+        mode: "0755"
+      when:
+        - ansible_facts.distribution == 'Ubuntu'
+        - ansible_facts.distribution_major_version | int < 24
+
+    - name: Start apport (Ubuntu)
+      ansible.builtin.systemd_service:
+        name: apport.service
+        state: started
+        enabled: true
+        daemon_reload: true
+      when: ansible_facts.distribution == 'Ubuntu'
+
+    - name: Install rpcbind
+      ansible.builtin.package:
+        name: rpcbind
+
+    - name: Start rpcbind
+      ansible.builtin.systemd_service:
+        name: rpcbind.socket
+        state: started
+        enabled: true

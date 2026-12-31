@@ -92,3 +92,16 @@
         grep -qx released /tmp/update-grub
       changed_when: false
       when: ansible_facts.distribution == 'Ubuntu'
+
+    - name: Check apport is masked and gave the kernel setting back (Ubuntu)
+      ansible.builtin.shell: test "$(systemctl is-enabled apport.service)" = masked && grep -qx 0 /tmp/suid_dumpable
+      changed_when: false
+      when: ansible_facts.distribution == 'Ubuntu'
+
+    - name: Check rpcbind is disabled
+      ansible.builtin.shell: |
+        set -e
+        test "$(systemctl is-enabled rpcbind.socket)" = disabled
+        test "$(systemctl is-active rpcbind.socket)" = inactive
+        test "$(systemctl is-active rpcbind.service)" = inactive
+      changed_when: false

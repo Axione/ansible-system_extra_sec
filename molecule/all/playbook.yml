@@ -25,6 +25,8 @@
         extra_sec_home_perms_update: true
         extra_sec_logs_perms: true
         extra_sec_disable_kdump: true
+        extra_sec_disable_apport: true
+        extra_sec_disable_rpcbind: true
         extra_sec_rhel_logind:
           - StopIdleSessionSec=600
         extra_sec_login_defs_settings:

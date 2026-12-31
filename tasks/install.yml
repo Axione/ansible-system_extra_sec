@@ -121,6 +121,16 @@
   when: extra_sec_disable_kdump | bool
   tags: [kdump]
 
+- name: Disable apport
+  ansible.builtin.import_tasks: apport.yml
+  when: extra_sec_disable_apport | bool
+  tags: [apport]
+
+- name: Disable rpcbind
+  ansible.builtin.import_tasks: rpcbind.yml
+  when: extra_sec_disable_rpcbind | bool
+  tags: [rpcbind]
+
 - name: "Change log ownership"
   ansible.builtin.command: find /var/log -maxdepth 1 -type f ! -group adm -print -exec chgrp adm {} +
   register: __extra_sec_log_group

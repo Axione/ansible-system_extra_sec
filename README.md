@@ -121,6 +121,13 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 |----------|---------|--------------|
 | `extra_sec_disable_kdump` | `false` | Disable kdump and release the memory reserved for it, at the next reboot. RedHat family 9 and later: the service is disabled and `crashkernel` removed from the boot options. Ubuntu: `kdump-tools` is removed. No effect on the others. Useful with `kernel.kexec_load_disabled=1`, which prevents kdump from starting. |
 
+### Unused services
+
+| Variable | Default | Description |
+|----------|---------|--------------|
+| `extra_sec_disable_apport` | `false` | Ubuntu. Stop and mask apport, which sets `fs.suid_dumpable` to 2 at each start, whatever /etc/sysctl.d says. |
+| `extra_sec_disable_rpcbind` | `false` | Disable rpcbind when nothing uses it: no NFS mount, server or docker volume, autofs, NIS nor registered program. It is not masked: the mount command still starts it for NFS v3. |
+
 ### Other hardening
 
 | Variable | Default | Description |
@@ -181,6 +188,8 @@ No internal-only variables — vars/main.yml does not exist in this role.
 | `umask` | /etc/init.d/rc default umask. |
 | `tty` | Extra TTY consoles disabling. |
 | `kdump` | kdump disabling. |
+| `apport` | apport disabling. |
+| `rpcbind` | rpcbind disabling. |
 
 ## Handlers
 

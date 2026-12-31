@@ -1,0 +1,33 @@
+---
+# It sets fs.suid_dumpable to 2 at each start, whatever /etc/sysctl.d says, and sends the crash reports to Ubuntu
+- name: "Look for apport (Ubuntu)"
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    get_checksum: false
+  # Ubuntu 22 only has an init script for the service
+  loop:
+    - {unit: apport.service, path: /usr/lib/systemd/system/apport.service}
+    - {unit: apport.service, path: /etc/init.d/apport}
+    - {unit: apport-forward.socket, path: /usr/lib/systemd/system/apport-forward.socket}
+  loop_control:
+    label: "{{ item.path }}"
+  register: __extra_sec_apport_units
+  when: ansible_facts.distribution == 'Ubuntu'
+
+# Before the mask: its stop command gives the kernel settings back
+- name: "Stop apport (Ubuntu)"
+  ansible.builtin.systemd_service:
+    name: "{{ item.item.unit }}"
+    state: stopped
+    enabled: false
+  loop: "{{ __extra_sec_apport_units.results | rejectattr('stat', 'undefined') | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+
+- name: "Mask apport (Ubuntu)"
+  ansible.builtin.systemd_service:
+    name: "{{ item.item.unit }}"
+    masked: true
+  loop: "{{ __extra_sec_apport_units.results | rejectattr('stat', 'undefined') | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item.path }}"
